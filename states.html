@@ -688,19 +688,18 @@
         }
 
         if (n.type === 'saddle') {
-          // Rotate particle offset into saddle's local frame
           const rad = n.rotation * Math.PI / 180;
           const cos = Math.cos(-rad);
           const sin = Math.sin(-rad);
           const lx = dx * cos - dy * sin;
           const ly = dx * sin + dy * cos;
+          const d = Math.sqrt(lx * lx + ly * ly + 0.01);
 
-          // Bounded, local influence — vanishes beyond radius R
-          const R = 80;
-          const magX = -s * 0.32 * (lx / R) * Math.max(0, 1 - Math.abs(lx) / R);
-          const magY =  s * 0.32 * (ly / R) * Math.max(0, 1 - Math.abs(ly) / R);
+          const falloff = Math.min(1, 80 / d);
 
-          // Rotate force back into world frame
+          const magX = -s * falloff * 0.28 * (lx / d);
+          const magY =  s * falloff * 0.28 * (ly / d);
+
           const cos2 = Math.cos(rad);
           const sin2 = Math.sin(rad);
           const fx = magX * cos2 - magY * sin2;
@@ -726,6 +725,18 @@
             if (n.type === 'attractor' && d < CAPTURE_RADIUS) {
               captured = true;
               break;
+            }
+
+            if (n.type === 'saddle') {
+              const rad = n.rotation * Math.PI / 180;
+              const dxr = p.x - n.x;
+              const dyr = p.y - n.y;
+              const lx =  dxr * Math.cos(-rad) - dyr * Math.sin(-rad);
+              const ly =  dxr * Math.sin(-rad) + dyr * Math.cos(-rad);
+              if (Math.abs(lx) < CAPTURE_RADIUS && Math.abs(ly) < CAPTURE_RADIUS) {
+                captured = true;
+                break;
+              }
             }
 
             const f = computeForce(n, p.x, p.y);
